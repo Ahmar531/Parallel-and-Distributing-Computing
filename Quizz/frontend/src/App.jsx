@@ -1,0 +1,101 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from './components/ProtectedRoute';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './context/ToastContext';
+import AdminLayout from './layouts/AdminLayout';
+import StudentLayout from './layouts/StudentLayout';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AnalyticsPage from './pages/admin/AnalyticsPage';
+import LiveMonitorPage from './pages/admin/LiveMonitorPage';
+import QuizBuilderPage from './pages/admin/QuizBuilderPage';
+import QuizzesPage from './pages/admin/QuizzesPage';
+import ReapprovalsPage from './pages/admin/ReapprovalsPage';
+import ResultsPage from './pages/admin/ResultsPage';
+import StudentsPage from './pages/admin/StudentsPage';
+import WarningsPage from './pages/admin/WarningsPage';
+import LoginPage from './pages/auth/LoginPage';
+import ExamRoomPage from './pages/student/ExamRoomPage';
+import QuizLobbyPage from './pages/student/QuizLobbyPage';
+import StudentDashboardPage from './pages/student/StudentDashboardPage';
+import SystemStatusPage from './pages/SystemStatusPage';
+
+function RootRedirect() {
+  const { isAuthenticated, user, loading } = useAuth();
+  if (loading) return null;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard'} replace />;
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<RootRedirect />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/status" element={<SystemStatusPage />} />
+
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboardPage />} />
+                <Route path="students" element={<StudentsPage />} />
+                <Route path="quizzes" element={<QuizzesPage />} />
+                <Route path="quizzes/:quizId/builder" element={<QuizBuilderPage />} />
+                <Route path="monitoring" element={<LiveMonitorPage />} />
+                <Route path="reapprovals" element={<ReapprovalsPage />} />
+                <Route path="warnings" element={<WarningsPage />} />
+                <Route path="results" element={<ResultsPage />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
+              </Route>
+
+              <Route
+                path="/student"
+                element={
+                  <ProtectedRoute allowedRoles={['student']}>
+                    <StudentLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Navigate to="/student/dashboard" replace />} />
+                <Route path="dashboard" element={<StudentDashboardPage />} />
+              </Route>
+
+              {/* Direct Shareable Exam Link (/quiz/:quizId) -> Login Redirect -> Monitored Lobby */}
+              <Route
+                path="/quiz/:quizId"
+                element={
+                  <ProtectedRoute allowedRoles={['student']}>
+                    <StudentLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<QuizLobbyPage />} />
+              </Route>
+
+              <Route
+                path="/student/exam/:attemptId"
+                element={
+                  <ProtectedRoute allowedRoles={['student']}>
+                    <ExamRoomPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
+  );
+}
